@@ -85,7 +85,7 @@ export function HomeScreen({ driverId, displayName, online, onGoOnline, onGoOffl
         <Text style={styles.statusText}>{online ? 'Online' : 'Offline'}</Text>
       </View>
 
-      <Text style={styles.headline}>{online ? 'Waiting for an offer…' : 'You are offline'}</Text>
+      <Text style={styles.headline}>{online ? 'Ready to claim an open trip' : 'You are offline'}</Text>
 
       {online ? (
         <View style={styles.claimCard}>
@@ -130,11 +130,10 @@ export function HomeScreen({ driverId, displayName, online, onGoOnline, onGoOffl
               </Pressable>
             ))
           )}
+          <Text style={styles.muted}>
+            Your location is shared while online. Enter a dispatcher-issued Trip Access OTP to claim an open trip.
+          </Text>
         </>
-      ) : (
-        <Text style={styles.muted}>
-          Your location is shared while online (foreground). Offers will appear here automatically.
-        </Text>
       )}
 
       <View style={styles.actions}>
