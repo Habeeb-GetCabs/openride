@@ -13,7 +13,7 @@ interface Props {
 }
 
 const STATUS_LABEL: Record<string, string> = {
-  assigned: 'Head to pickup',
+  assigned: 'Trip claimed — head to pickup',
   driver_en_route: 'Heading to pickup',
   arrived_at_pickup: 'At pickup',
   in_progress: 'Trip in progress',
