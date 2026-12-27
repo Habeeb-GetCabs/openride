@@ -78,7 +78,7 @@ function SignedIn({ session }: { session: Session }) {
       onGoOffline={state.goOffline}
       onReport={() => setShowReport(true)}
       onClaimTrip={async (otp) => {
-        await api.claimTripWithOtp(otp === '' ? '' : state.activeTrip?.id ?? '', otp);
+        await api.claimTripWithOtp(otp);
         await state.refresh();
       }}
     />
