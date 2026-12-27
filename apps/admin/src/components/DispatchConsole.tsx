@@ -212,7 +212,7 @@ export function DispatchConsole() {
             {trips.map((trip) => (
               <div key={trip.id} className="bg-white border rounded-lg p-4 text-sm flex flex-wrap justify-between gap-3">
                 <div>
-                  <span className="inline-block rounded bg-blue-100 text-blue-800 px-2 py-0.5 text-xs font-semibold">{trip.status === 'requested' ? 'OPEN' : trip.status.replace(/_/g, ' ')}</span>
+                  <span className="inline-block rounded bg-blue-100 text-blue-800 px-2 py-0.5 text-xs font-semibold">{({ requested: 'OPEN', assigned: 'CLAIMED', driver_en_route: 'CLAIMED', arrived_at_pickup: 'ARRIVED', in_progress: 'STARTED', completed: 'COMPLETED' } as Record<string, string>)[trip.status] ?? trip.status.replace(/_/g, ' ')}</span>
                   <div className="font-medium mt-2">{trip.pickup_address} → {trip.dropoff_address}</div>
                   <div className="text-gray-500 text-xs mt-1">{trip.id} · {new Date(trip.requested_at).toLocaleString()}</div>
                   {trip.driver_id ? <div className="text-gray-500 text-xs mt-1">Claimed by driver {trip.driver_id}</div> : null}
