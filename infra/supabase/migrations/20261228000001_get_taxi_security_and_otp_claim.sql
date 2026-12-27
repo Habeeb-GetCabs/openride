@@ -184,7 +184,7 @@ begin
     raise exception 'Authentication required' using errcode = '28000';
   end if;
 
-  if p_otp is null or p_otp !~ '^[0-9]{8} then
+  if p_otp is null or p_otp !~ '^[0-9]{8}$' then
     raise exception 'Invalid trip access code' using errcode = '22023';
   end if;
 
