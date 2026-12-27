@@ -59,6 +59,8 @@ export function DispatchConsole() {
   }, [supabase]);
 
   useEffect(() => {
+    // Async load updates state after its request resolves.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
     const channel = supabase.channel('get-taxi:dispatch')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'trips' }, () => void load())
