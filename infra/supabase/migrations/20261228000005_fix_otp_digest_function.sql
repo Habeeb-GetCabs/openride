@@ -6,7 +6,7 @@ returns jsonb
 language plpgsql
 security definer
 set search_path = public, extensions
-as $
+as $function$
 declare
   v_driver_id uuid := auth.uid();
   v_trip public.trips%rowtype;
@@ -105,4 +105,4 @@ begin
     'claimed_at', v_claimed_at
   );
 end;
-$$;
+$function$;
