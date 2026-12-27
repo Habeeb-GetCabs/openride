@@ -1,25 +1,30 @@
 {
   "expo": {
-    "name": "OpenRide Driver",
-    "slug": "openride-driver",
+    "name": "Get Taxi Driver",
+    "slug": "get-taxi-driver",
     "version": "0.0.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "scheme": "openride-driver",
+    "scheme": "gettaxi-driver",
     "userInterfaceStyle": "automatic",
     "splash": {
       "image": "./assets/splash.png",
       "resizeMode": "contain",
       "backgroundColor": "#0a4ec9"
     },
-    "assetBundlePatterns": ["**/*"],
+    "assetBundlePatterns": [
+      "**/*"
+    ],
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "tv.openride.driver",
       "infoPlist": {
         "NSLocationWhenInUseUsageDescription": "We use your location while you are online to dispatch trips and let riders see you on the map.",
         "NSLocationAlwaysAndWhenInUseUsageDescription": "Background location is used while you are on a trip so your rider can track you.",
-        "UIBackgroundModes": ["location", "fetch"],
+        "UIBackgroundModes": [
+          "location",
+          "fetch"
+        ],
         "ITSAppUsesNonExemptEncryption": false
       }
     },
@@ -36,8 +41,13 @@
         "FOREGROUND_SERVICE"
       ]
     },
-    "web": { "favicon": "./assets/favicon.png" },
-    "plugins": ["expo-location", "expo-secure-store"],
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-location",
+      "expo-secure-store"
+    ],
     "extra": {}
   }
 }
