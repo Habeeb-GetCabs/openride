@@ -102,6 +102,18 @@ Deno.serve(async (req: Request) => {
     if (updateError) return respond({ error: 'Unable to issue trip access code' }, 500);
     if (!updated) return respond({ error: 'Trip changed; refresh and try again' }, 409);
 
+    const { error: auditError } = await serviceClient.from('audit_logs').insert({
+      actor_id: authData.user.id,
+      actor_role: caller.role,
+      action: 'trips.access_otp_issued',
+      target_table: 'trips',
+      target_id: updated.id,
+      before: null,
+      after: { expires_at: expiresAt, method: 'dispatcher_trip_access_otp' },
+      operator_id: caller.operator_id,
+    });
+    if (auditError) return respond({ error: 'Code issued but audit logging failed; issue a fresh code' }, 500);
+
     // The plaintext is returned only once to the authenticated dispatcher.
     // It is never persisted or written to logs.
     return respond({
