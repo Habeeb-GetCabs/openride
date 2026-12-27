@@ -43,6 +43,25 @@ export interface BookingResponse {
   trip_id: string;
 }
 
+export interface DispatchTripRequest {
+  pickup: { lat: number; lng: number; address: string };
+  dropoff: { lat: number; lng: number; address: string };
+  vehicle_type: 'sedan' | 'suv' | 'van' | 'wagon' | 'wheelchair_accessible';
+  tariff_config: Record<string, unknown>;
+  customer_details?: Record<string, unknown>;
+}
+
+export interface DispatchTripResponse {
+  ok: true;
+  booking_id: string;
+  trip_id: string;
+  trip_access_otp: string;
+  expires_at: string;
+  expires_in_seconds: number;
+  status: 'OPEN';
+  driver_id: null;
+}
+
 export class OpenrideApi {
   constructor(private readonly client: OpenrideClient) {}
 
@@ -52,6 +71,14 @@ export class OpenrideApi {
 
   async createBooking(req: CreateBookingRequest): Promise<BookingResponse> {
     return this.invoke('bookings', req);
+  }
+
+  async createDispatchTrip(req: DispatchTripRequest): Promise<DispatchTripResponse> {
+    return this.invoke('dispatch-create-trip', req);
+  }
+
+  async issueTripAccessOtp(tripId: string): Promise<{ ok: true; trip_id: string; trip_access_otp: string; expires_at: string; expires_in_seconds: number }> {
+    return this.invoke('trips-issue-access-otp', { trip_id: tripId });
   }
 
   /** Returns a hosted Stripe Checkout (setup) URL for adding a card on file. */
