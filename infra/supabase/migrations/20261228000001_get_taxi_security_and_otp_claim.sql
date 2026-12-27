@@ -232,7 +232,7 @@ begin
      or v_trip.trip_access_otp_expires_at is null
      or v_trip.trip_access_otp_expires_at <= v_claimed_at
      or v_trip.trip_access_otp_hash is null
-     or v_trip.trip_access_otp_hash <> encode(digest(p_otp, 'sha256'), 'hex') then
+     or v_trip.trip_access_otp_hash <> encode(extensions.digest(p_otp, 'sha256'), 'hex') then
     raise exception 'Trip is unavailable or the access code is invalid' using errcode = 'P0001';
   end if;
 
