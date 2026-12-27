@@ -5,8 +5,8 @@ create or replace function public.claim_trip_with_access_otp(
 returns jsonb
 language plpgsql
 security definer
-set search_path = public
-as $$
+set search_path = public, extensions
+as $
 declare
   v_driver_id uuid := auth.uid();
   v_trip public.trips%rowtype;
@@ -68,7 +68,7 @@ begin
      or v_trip.trip_access_otp_expires_at is null
      or v_trip.trip_access_otp_expires_at <= v_claimed_at
      or v_trip.trip_access_otp_hash is null
-     or v_trip.trip_access_otp_hash <> encode(extensions.digest(p_otp, 'sha256'), 'hex') then
+     or v_trip.trip_access_otp_hash <> encode(digest(p_otp, 'sha256'), 'hex') then
     raise exception 'Trip is unavailable or the access code is invalid' using errcode = 'P0001';
   end if;
 
