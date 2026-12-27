@@ -1,6 +1,6 @@
 import { colors, spacing, typography } from '@openride/ui';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { signOut } from '../lib/auth';
@@ -13,12 +13,15 @@ interface Props {
   onGoOnline: (vehicleId: string) => Promise<void>;
   onGoOffline: () => Promise<void>;
   onReport: () => void;
+  onClaimTrip: (otp: string) => Promise<void>;
 }
 
-export function HomeScreen({ driverId, displayName, online, onGoOnline, onGoOffline, onReport }: Props) {
+export function HomeScreen({ driverId, displayName, online, onGoOnline, onGoOffline, onReport, onClaimTrip }: Props) {
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [otp, setOtp] = useState('');
+  const [claiming, setClaiming] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -48,6 +51,22 @@ export function HomeScreen({ driverId, displayName, online, onGoOnline, onGoOffl
     }
   }
 
+  async function claimTrip(): Promise<void> {
+    if (!/^\d{8}$/.test(otp)) {
+      Alert.alert('Invalid access code', 'Enter the 8-digit Trip Access OTP given by the dispatcher.');
+      return;
+    }
+    setClaiming(true);
+    try {
+      await onClaimTrip(otp);
+      setOtp('');
+    } catch (e) {
+      Alert.alert('Could not claim trip', (e as Error).message);
+    } finally {
+      setClaiming(false);
+    }
+  }
+
   return (
     <SafeAreaView style={styles.container} edges={['top', 'right', 'bottom', 'left']}>
       <View style={styles.header}>
@@ -66,9 +85,31 @@ export function HomeScreen({ driverId, displayName, online, onGoOnline, onGoOffl
         <Text style={styles.statusText}>{online ? 'Online' : 'Offline'}</Text>
       </View>
 
-      <Text style={styles.headline}>{online ? 'Waiting for an offer…' : 'You are offline'}</Text>
+      <Text style={styles.headline}>{online ? 'Ready to claim an open trip' : 'You are offline'}</Text>
 
-      {!online ? (
+      {online ? (
+        <View style={styles.claimCard}>
+          <Text style={styles.label}>Trip Access OTP</Text>
+          <Text style={styles.muted}>Enter the 8-digit code shared by the dispatcher. The first driver to claim gets the trip.</Text>
+          <TextInput
+            value={otp}
+            onChangeText={(value) => setOtp(value.replace(/\D/g, '').slice(0, 8))}
+            keyboardType="number-pad"
+            maxLength={8}
+            placeholder="00000000"
+            placeholderTextColor={colors.textMuted}
+            style={styles.otpInput}
+            accessibilityLabel="Eight digit Trip Access OTP"
+          />
+          <Pressable
+            style={[styles.button, styles.primary, (otp.length !== 8 || claiming) && styles.disabled]}
+            onPress={() => void claimTrip()}
+            disabled={otp.length !== 8 || claiming}
+          >
+            {claiming ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Claim trip</Text>}
+          </Pressable>
+        </View>
+      ) : (
         <>
           <Text style={styles.label}>Vehicle</Text>
           {vehicles.length === 0 ? (
@@ -89,11 +130,10 @@ export function HomeScreen({ driverId, displayName, online, onGoOnline, onGoOffl
               </Pressable>
             ))
           )}
+          <Text style={styles.muted}>
+            Your location is shared while online. Enter a dispatcher-issued Trip Access OTP to claim an open trip.
+          </Text>
         </>
-      ) : (
-        <Text style={styles.muted}>
-          Your location is shared while online (foreground). Offers will appear here automatically.
-        </Text>
       )}
 
       <View style={styles.actions}>
@@ -130,6 +170,8 @@ const styles = StyleSheet.create({
   vehicle: { borderWidth: 1, borderColor: colors.border, borderRadius: 8, padding: spacing.md, marginBottom: spacing.sm },
   vehicleActive: { borderColor: colors.brandDark, backgroundColor: colors.surfaceMuted },
   vehicleRego: { fontSize: typography.size.md, fontWeight: '600' },
+  claimCard: { borderWidth: 1, borderColor: colors.border, borderRadius: 12, padding: spacing.lg, marginTop: spacing.md },
+  otpInput: { borderWidth: 1, borderColor: colors.border, borderRadius: 8, padding: spacing.md, marginVertical: spacing.md, fontSize: 28, letterSpacing: 8, textAlign: 'center', color: colors.text },
   actions: { marginTop: 'auto' },
   button: { padding: spacing.lg, borderRadius: 8, alignItems: 'center' },
   primary: { backgroundColor: colors.brandDark },

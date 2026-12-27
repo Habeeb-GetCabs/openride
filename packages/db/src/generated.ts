@@ -2085,6 +2085,10 @@ export type Database = {
         Args: never
         Returns: Database["public"]["Enums"]["user_role"]
       }
+      claim_trip_with_access_otp: {
+        Args: { p_otp: string }
+        Returns: Json
+      }
       disablelongtransactions: { Args: never; Returns: string }
       dispatch_candidates: {
         Args: { p_trip_id: string }
