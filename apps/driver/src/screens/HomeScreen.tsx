@@ -52,7 +52,7 @@ export function HomeScreen({ driverId, displayName, online, onGoOnline, onGoOffl
   }
 
   async function claimTrip(): Promise<void> {
-    if (!/^\\d{8}$/.test(otp)) {
+    if (!/^\d{8}$/.test(otp)) {
       Alert.alert('Invalid access code', 'Enter the 8-digit Trip Access OTP given by the dispatcher.');
       return;
     }
@@ -93,7 +93,7 @@ export function HomeScreen({ driverId, displayName, online, onGoOnline, onGoOffl
           <Text style={styles.muted}>Enter the 8-digit code shared by the dispatcher. The first driver to claim gets the trip.</Text>
           <TextInput
             value={otp}
-            onChangeText={(value) => setOtp(value.replace(/\\D/g, '').slice(0, 8))}
+            onChangeText={(value) => setOtp(value.replace(/\D/g, '').slice(0, 8))}
             keyboardType="number-pad"
             maxLength={8}
             placeholder="00000000"
