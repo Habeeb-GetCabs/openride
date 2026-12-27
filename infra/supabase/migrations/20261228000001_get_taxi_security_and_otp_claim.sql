@@ -16,7 +16,13 @@ security definer
 set search_path = public
 as $$
 declare
-  v_role public.user_role := 'rider'::public.user_role;
+  -- Self-service signup may choose only non-privileged rider/driver roles.
+  -- Driver approval remains pending and is performed separately by staff.
+  v_requested_role text := new.raw_user_meta_data->>'role';
+  v_role public.user_role := case
+    when v_requested_role = 'driver' then 'driver'::public.user_role
+    else 'rider'::public.user_role
+  end;
   v_operator uuid := '00000000-0000-0000-0000-000000000001'::uuid;
 begin
   insert into public.users (id, phone, email, display_name, role, operator_id)
@@ -33,9 +39,15 @@ begin
         email = excluded.email,
         updated_at = now();
 
-  insert into public.rider_profiles (user_id, operator_id)
-  values (new.id, v_operator)
-  on conflict (user_id) do nothing;
+  if v_role = 'rider' then
+    insert into public.rider_profiles (user_id, operator_id)
+    values (new.id, v_operator)
+    on conflict (user_id) do nothing;
+  elsif v_role = 'driver' then
+    insert into public.driver_profiles (user_id, operator_id)
+    values (new.id, v_operator)
+    on conflict (user_id) do nothing;
+  end if;
 
   insert into public.notification_preferences (user_id, operator_id)
   values (new.id, v_operator)
@@ -172,7 +184,103 @@ begin
     raise exception 'Authentication required' using errcode = '28000';
   end if;
 
-  if p_otp is null or p_otp !~ '^[0-9]{6}$' then
+  if p_otp is null or p_otp !~ '^[0-9]{8} then
+    raise exception 'Invalid trip access code' using errcode = '22023';
+  end if;
+
+  select u.operator_id
+    into v_operator_id
+    from public.users u
+   where u.id = v_driver_id
+     and u.role = 'driver'
+     and u.is_active = true;
+
+  if v_operator_id is null then
+    raise exception 'Active driver account required' using errcode = '42501';
+  end if;
+
+  select dp.status, dp.operator_id
+    into v_driver_status, v_driver_operator
+    from public.driver_profiles dp
+   where dp.user_id = v_driver_id
+   for update;
+
+  if v_driver_status is distinct from 'approved'::public.driver_approval_status
+     or v_driver_operator is distinct from v_operator_id then
+    raise exception 'Driver is not approved for this operator' using errcode = '42501';
+  end if;
+
+  if exists (
+    select 1 from public.driver_profiles dp
+     where dp.user_id = v_driver_id
+       and dp.fatigue_locked_until is not null
+       and dp.fatigue_locked_until > v_claimed_at
+  ) then
+    raise exception 'Driver is temporarily unavailable' using errcode = '42501';
+  end if;
+
+  select t.* into v_trip
+    from public.trips t
+   where t.id = p_trip_id
+   for update;
+
+  if not found
+     or v_trip.status <> 'requested'
+     or v_trip.driver_id is not null
+     or v_trip.operator_id is distinct from v_operator_id
+     or v_trip.trip_access_otp_consumed_at is not null
+     or v_trip.trip_access_otp_expires_at is null
+     or v_trip.trip_access_otp_expires_at <= v_claimed_at
+     or v_trip.trip_access_otp_hash is null
+     or v_trip.trip_access_otp_hash <> encode(digest(p_otp, 'sha256'), 'hex') then
+    raise exception 'Trip is unavailable or the access code is invalid' using errcode = 'P0001';
+  end if;
+
+  -- Locking the driver profile serializes claims by the same driver across trips.
+  if exists (
+    select 1 from public.trips t
+     where t.driver_id = v_driver_id
+       and t.status in ('assigned', 'driver_en_route', 'arrived_at_pickup', 'in_progress')
+  ) then
+    raise exception 'Driver already has an active trip' using errcode = '23505';
+  end if;
+
+  update public.trips
+     set driver_id = v_driver_id,
+         status = 'assigned',
+         assigned_at = v_claimed_at,
+         trip_access_otp_consumed_at = v_claimed_at
+   where id = p_trip_id
+     and status = 'requested'
+     and driver_id is null;
+
+  if not found then
+    raise exception 'Trip has already been claimed' using errcode = '40001';
+  end if;
+
+  insert into public.trip_claims (trip_id, driver_id, operator_id, claimed_at)
+  values (p_trip_id, v_driver_id, v_operator_id, v_claimed_at);
+
+  return jsonb_build_object(
+    'ok', true,
+    'trip_id', p_trip_id,
+    'driver_id', v_driver_id,
+    'status', 'CLAIMED',
+    'claimed_at', v_claimed_at
+  );
+end;
+$$;
+
+revoke all on function public.claim_trip_with_access_otp(uuid, text) from public, anon;
+grant execute on function public.claim_trip_with_access_otp(uuid, text) to authenticated;
+
+comment on column public.trips.trip_access_otp_hash is
+  'SHA-256 digest of the single-use dispatcher-issued eight-digit Trip Access OTP; plaintext must never be stored.';
+comment on function public.claim_trip_with_access_otp(uuid, text) is
+  'Atomic first-driver-wins claim. Existing requested/assigned statuses map to Get Taxi OPEN/CLAIMED during migration.';
+
+commit;
+ then
     raise exception 'Invalid trip access code' using errcode = '22023';
   end if;
 
