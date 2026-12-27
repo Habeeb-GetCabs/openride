@@ -112,3 +112,6 @@ verify_jwt = false
 
 [functions.trips-issue-access-otp]
 verify_jwt = true
+
+[functions.dispatch-create-trip]
+verify_jwt = true
