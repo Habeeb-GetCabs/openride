@@ -2,8 +2,8 @@ create or replace function public.claim_trip_with_access_otp(p_otp text)
 returns jsonb
 language plpgsql
 security definer
-set search_path = public
-as $$
+set search_path = public, extensions
+as $
 declare
   v_driver_id uuid := auth.uid();
   v_trip public.trips%rowtype;
@@ -21,7 +21,7 @@ begin
     raise exception 'Invalid trip access code' using errcode = '22023';
   end if;
 
-  v_otp_hash := encode(extensions.digest(p_otp, 'sha256'), 'hex');
+  v_otp_hash := encode(digest(p_otp, 'sha256'), 'hex');
 
   select u.operator_id
     into v_operator_id
