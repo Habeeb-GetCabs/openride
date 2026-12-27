@@ -83,6 +83,15 @@ export class OpenrideApi {
     return this.invoke('trips-accept-offer', { trip_id: tripId });
   }
 
+  async claimTripWithOtp(tripId: string, otp: string): Promise<{ ok: true; trip_id: string }> {
+    const { data, error } = await this.client.rpc('claim_trip_with_access_otp', {
+      p_trip_id: tripId,
+      p_otp: otp,
+    });
+    if (error) throw error;
+    return data as { ok: true; trip_id: string };
+  }
+
   async declineOffer(tripId: string, reason: string): Promise<{ ok: true }> {
     return this.invoke('trips-decline-offer', { trip_id: tripId, reason });
   }
