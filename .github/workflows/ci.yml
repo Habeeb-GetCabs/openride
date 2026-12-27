@@ -3,7 +3,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, get-taxi-adaptation]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
