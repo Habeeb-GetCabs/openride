@@ -1,4 +1,5 @@
 import { colors, formatMoney, spacing, typography } from '@openride/ui';
+import { useKeepAwake } from 'expo-keep-awake';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -20,6 +21,7 @@ const STATUS_LABEL: Record<string, string> = {
 };
 
 export function ActiveTripScreen({ trip, onEvent }: Props) {
+  useKeepAwake('get-taxi-active-trip');
   const [busy, setBusy] = useState(false);
 
   function navigateTo(address: string): void {
